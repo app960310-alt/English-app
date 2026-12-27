@@ -50,6 +50,7 @@ header{flex-wrap:wrap}#tabs{display:grid;grid-template-columns:repeat(4,minmax(0
 .say{display:block;width:100%;text-align:start;background:none;padding:0;border-radius:6px;min-height:0;font-weight:inherit}
 .say.now{background:var(--tint);box-shadow:0 0 0 8px var(--tint)}
 .word{font-size:clamp(36px,9vw,60px);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.pic{font:clamp(44px,12vw,68px)/1.2 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;margin-bottom:14px}.pic.sm{font-size:32px;margin-bottom:6px}.mini{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .ipa{font-family:"Noto Sans","Segoe UI",Arial,sans-serif;color:var(--soft);margin-top:10px}
 .mean{font-size:20px;font-weight:700;margin-bottom:26px}
 .sen{font-size:clamp(20px,4.6vw,28px);line-height:1.5}
@@ -93,7 +94,7 @@ details .sen{font-size:20px;margin-top:8px}details .zh{font-size:16px;margin-top
 <label for="paste">貼上備份碼來還原</label><textarea id="paste" rows="3"></textarea><button class="alt" id="load">還原並合併</button><p class="ok" id="bkMsg" role="status" style="margin-top:12px"></p></section>
 <section id="study" class="card" hidden>
 <div class="top"><span>學習例句</span><span id="sNo"></span></div><div class="bar" id="sBar"></div>
-<button class="say word" id="sWord" lang="en"></button><p class="ipa" id="sIpa"></p><p class="mean" id="sMean"></p>
+<p class="pic" id="sPic" aria-hidden="true"></p><button class="say word" id="sWord" lang="en"></button><p class="ipa" id="sIpa"></p><p class="mean" id="sMean"></p>
 <button class="say sen" id="sSen" lang="en"></button><p class="zh" id="sZh"></p>
 <p class="tip">語音會自動播放。想再聽一次，點單字或句子。</p>
 <div class="nav"><button class="alt" id="sPrev">上一個</button><button class="go" id="sNext"></button></div>
@@ -140,7 +141,7 @@ label{display:block;margin:22px 0 6px;font-weight:600}
 <script src="words.js"></script>
 <script>
 {
-const BANK=window.WORDS.map(([lv,w,pos,ipa,zh,s,szh,why,d,my])=>{const [a,f,b]=s.split('*');return{my:!!my||(window.MINE||[]).includes(w),lv,w,f,pos,ipa,zh,a,b,s:a+f+b,szh,why,d:d.split(',').map(x=>x.split(' '))}});
+const BANK=window.WORDS.map(([lv,w,pos,ipa,zh,s,szh,why,d,my])=>{const [a,f,b]=s.split('*');return{p:(window.PICS||{})[w]||'',my:!!my||(window.MINE||[]).includes(w),lv,w,f,pos,ipa,zh,a,b,s:a+f+b,szh,why,d:d.split(',').map(x=>x.split(' '))}});
 const MAP=Object.fromEntries(BANK.map((b,i)=>[b.w,i])),LV={1:'初級',2:'中級',3:'高級'},NS=[5,10,15,20],KIND={daily:'每日練習',extra:'加練',review:'複習',again:'重考'};
 const LOW=Object.fromEntries(BANK.map((b,i)=>[b.w.toLowerCase(),i]));
 const $=id=>document.getElementById(id),KEY='cloze-v2';
@@ -240,7 +241,7 @@ function study(){
   const c=BANK[S.set[S.i]],n=S.set.length;S.seen=Math.max(S.seen,S.i+1);
   P.learned[c.w]={...(P.learned[c.w]||{f:today(),ok:0,no:0}),l:Date.now()};save();
   $('sNo').textContent=`${S.i+1} / ${n}`;bar('sBar',S.i+1);
-  $('sWord').textContent=c.w;$('sIpa').textContent=c.ipa;$('sMean').textContent=`${c.pos}　${c.zh}`;
+  $('sPic').textContent=c.p;$('sPic').hidden=!c.p;$('sWord').textContent=c.w;$('sIpa').textContent=c.ipa;$('sMean').textContent=`${c.pos}　${c.zh}`;
   $('sSen').innerHTML=esc(c.a)+`<b>${c.f}</b>`+esc(c.b);$('sZh').textContent=c.szh;
   $('sPrev').hidden=!S.i;$('sNext').textContent=S.i<n-1?'下一個':'開始測驗';
   show('study');say([[c.w,$('sWord'),.8],[c.s,$('sSen')]])}
@@ -284,7 +285,7 @@ function item(x,n){const c=BANK[x.k],v=norm(x.v),ok=v===norm(c.w);let mine=esc(x
   if(!ok){const all=c.d.find(d=>norm(d[0])===v)||(v in LOW?[v,BANK[LOW[v]].zh]:null);
     if(all){mine+=`（${all[1]}）`;extra=`${all[0]} 是「${all[1]}」，放進句子裡意思不通。`}
     else extra=dist(v,c.w)<=2?'拼字很接近，再對照一次正確拼法。':'這個字和句子要的答案不同。'}
-  return `<div class="item"><button class="say sen" lang="en">${n+1}. ${esc(c.a)}<b>${c.f}</b>${esc(c.b)}</button><p class="zh">${c.szh}</p><dl>
+  return `<div class="item">${c.p?`<p class="pic sm" aria-hidden="true">${c.p}</p>`:''}<button class="say sen" lang="en">${n+1}. ${esc(c.a)}<b>${c.f}</b>${esc(c.b)}</button><p class="zh">${c.szh}</p><dl>
   ${ok?'':`<dt>你的答案</dt><dd class="bad">${mine}</dd>`}<dt>正確答案</dt><dd class="ok">${c.w}（${c.zh}）</dd><dt>解析</dt><dd>${esc(c.why)}${extra}</dd></dl></div>`}
 function result(){hush();const g=S.quiz.map((x,n)=>({x,n,ok:norm(x.v)===norm(BANK[x.k].w)})),r=g.filter(y=>y.ok),w=g.filter(y=>!y.ok);
   $('pts').textContent=pct(r.length,g.length);$('sum').textContent=`滿分 100，答對 ${r.length} 題，答錯 ${w.length} 題`;$('newSet').textContent=`再學 ${P.cfg.n} 個字`;
@@ -298,7 +299,7 @@ let onlyBad=false;
 function book(){const all=Object.keys(P.learned),q=norm($('find').value);
   $('bookSum').textContent=`學過 ${all.length} 個，單字庫共 ${BANK.length} 個`;$('bad').setAttribute('aria-pressed',onlyBad);
   const a=all.filter(w=>(!onlyBad||P.learned[w].no)&&(!q||w.toLowerCase().includes(q)||BANK[MAP[w]].zh.includes(q))).sort((x,y)=>P.learned[y].l-P.learned[x].l);
-  $('list').innerHTML=a.map(w=>{const c=BANK[MAP[w]],r=P.learned[w];return`<details data-w="${w}"><summary><b lang="en">${w}</b><span>${c.zh}</span><small>${r.ok+r.no?`對 ${r.ok}　錯 ${r.no}`:'還沒考過'}</small></summary><p class="ipa">${c.ipa}　${c.pos}　${LV[c.lv]}</p><button class="say sen" lang="en">${esc(c.a)}<b>${c.f}</b>${esc(c.b)}</button><p class="zh">${c.szh}</p></details>`}).join('')||`<p class="none">${all.length?'沒有符合的單字。':'還沒有學過的單字。學過的例句會自動存到這裡。'}</p>`;
+  $('list').innerHTML=a.map(w=>{const c=BANK[MAP[w]],r=P.learned[w];return`<details data-w="${w}"><summary><b lang="en">${w}</b><span>${c.p?`<span class="mini" aria-hidden="true">${c.p}</span> `:''}${c.zh}</span><small>${r.ok+r.no?`對 ${r.ok}　錯 ${r.no}`:'還沒考過'}</small></summary><p class="ipa">${c.ipa}　${c.pos}　${LV[c.lv]}</p><button class="say sen" lang="en">${esc(c.a)}<b>${c.f}</b>${esc(c.b)}</button><p class="zh">${c.szh}</p></details>`}).join('')||`<p class="none">${all.length?'沒有符合的單字。':'還沒有學過的單字。學過的例句會自動存到這裡。'}</p>`;
   $('bookRev').hidden=!all.length;if($('book').hidden)show('book')}
 $('find').oninput=book;$('bad').onclick=()=>{onlyBad=!onlyBad;book()};$('bookRev').onclick=review;
 $('list').onclick=e=>{const d=e.target.closest('details');if(!d)return;const c=BANK[MAP[d.dataset.w]],s=e.target.closest('.say');
