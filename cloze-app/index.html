@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英文克漏字練習</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#d42a3a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="克漏字">
+<script>window.PWA=true;navigator.serviceWorker?.register("sw.js").catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 概念：背單字用的紅色遮字墊板。紅底、白紙卡、藍筆字。 */
+:root{color-scheme:light dark;--bg:light-dark(#d42a3a,#4d0d16);--on:#fff;--card:light-dark(#fff,#1d1315);--ink:light-dark(#1c1416,#f7ecec);--soft:light-dark(#65565a,#c3aeb1);--line:light-dark(#dccfd1,#4d3a3d);--red:light-dark(#c81e30,#ff8791);--sheet:light-dark(#d42a3a,#e04a58);--blue:light-dark(#1b3fd6,#9db2ff);--tint:light-dark(#e9edff,#232a4d);--btn:light-dark(#1b3fd6,#3d5cf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.6 Lexend,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}
+main,header{width:min(100% - 32px,820px);margin-inline:auto}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;padding:10px 20px;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+header :focus-visible,.home :focus-visible{outline-color:#fff}
+.go{background:var(--btn);color:#fff}.alt{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+.go[aria-disabled=true]{background:var(--line);color:var(--soft);cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--on);padding-block:16px;min-height:80px}
+header strong{font-size:18px}
+header{flex-wrap:wrap}#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 300px;max-width:420px;gap:4px}
+#tabs button{background:none;padding:8px 4px}#tabs button[aria-current=page]{background:#fff;color:#b01526}
+#homeBtn{background:none;box-shadow:inset 0 0 0 2px #ffffff80}
+#note{color:#fff;padding-bottom:12px}
+</style>
+<header><strong>英文克漏字練習</strong><nav id="tabs"><button data-v="home">今天</button><button data-v="book">單字</button><button data-v="log">成績</button><button data-v="cfg">設定</button></nav><button id="homeBtn" hidden>回首頁</button></header>
+<main>
+<p id="note" hidden>這個瀏覽器沒有英文語音，請改用電腦版 Chrome、Edge 或 Safari 開啟。</p>
+<style>
+.home{color:#fff;padding-block:clamp(8px,4vw,40px) 40px}
+.home h1{font-size:clamp(32px,6vw,48px);line-height:1.15;margin-bottom:12px}
+.home ul{list-style:none;padding:0;margin:28px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.home li{border-top:1px solid #ffffff59;padding:9px 0;font-size:clamp(18px,4.2vw,26px);font-weight:600;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.home .go{background:#fff;color:#b01526}.home .alt{box-shadow:inset 0 0 0 2px #ffffff99}
+.card{background:var(--card);border-radius:16px;padding:clamp(20px,5vw,44px);margin-bottom:40px}
+.top{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:15px;margin-bottom:10px}
+.bar{display:flex;gap:4px;margin-bottom:clamp(20px,4vw,32px)}
+.bar i{flex:1;height:6px;border-radius:3px;background:var(--line)}.bar i.on{background:var(--sheet)}
+.say{display:block;width:100%;text-align:start;background:none;padding:0;border-radius:6px;min-height:0;font-weight:inherit}
+.say.now{background:var(--tint);box-shadow:0 0 0 8px var(--tint)}
+.word{font-size:clamp(36px,9vw,60px);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.pic{font:clamp(44px,12vw,68px)/1.2 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;margin-bottom:14px}.pic.sm{font-size:32px;margin-bottom:6px}.mini{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.ipa{font-family:"Noto Sans","Segoe UI",Arial,sans-serif;color:var(--soft);margin-top:10px}
+.mean{font-size:20px;font-weight:700;margin-bottom:26px}
+.sen{font-size:clamp(20px,4.6vw,28px);line-height:1.5}
+.sen b{color:var(--red)}
+.zh{font-size:18px;margin-top:12px}
+.tip{color:var(--soft);font-size:14px;margin-top:22px}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+.nav .go{margin-inline-start:auto}
+</style>
+<section id="home" class="home" hidden>
+<h1 id="homeTitle"></h1>
+<p id="homeText"></p>
+<ul id="words" lang="en"></ul>
+<div class="acts"><button class="go" id="start"></button><button class="alt" id="more" hidden></button><button class="alt" id="rev" hidden>複習學過的字</button><button class="alt" id="fresh">換一組單字</button></div>
+<div class="acts" id="parked" style="margin-top:12px"></div>
+</section>
+<style>
+.card h1{font-size:32px;line-height:1.15;margin-bottom:6px}.muted,.none{color:var(--soft)}.none{padding:24px 0}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 8px}
+.tools input{flex:1 1 200px;min-height:48px;border:2px solid var(--line);border-radius:10px;padding:8px 14px;background:transparent}
+.chip{background:none;box-shadow:inset 0 0 0 2px var(--line)}.chip[aria-pressed=true]{background:var(--btn);color:#fff;box-shadow:none}
+details{border-top:1px solid var(--line);padding-bottom:4px}details[open]{padding-bottom:20px}
+summary{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:10px;align-items:center;min-height:56px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}summary b{font-size:18px;overflow-wrap:anywhere;border-radius:4px}summary small{color:var(--soft);font-size:14px}
+details .sen{font-size:20px;margin-top:8px}details .zh{font-size:16px;margin-top:4px}details .ipa{margin:0}
+#logSum{display:flex;flex-wrap:wrap;gap:12px 40px;margin:20px 0 28px}#logSum strong{display:block;font-size:44px;line-height:1.1;color:var(--red)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;border-top:1px solid var(--line);padding:14px 0}
+.row strong{font-size:24px}.row i,.row small{grid-column:1/-1}.row i{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.row u{display:block;height:100%;background:var(--sheet)}.row small{color:var(--soft);font-size:14px}
+#cfg h2{font-size:20px;margin:28px 0 10px}#cfg textarea{width:100%;font:16px/1.4 monospace;border:2px solid var(--line);border-radius:10px;padding:10px;background:transparent;color:inherit;resize:vertical;margin-bottom:12px}
+</style>
+<section id="book" class="card" hidden><h1>學過的單字</h1><p class="muted" id="bookSum"></p>
+<div class="tools"><input id="find" type="search" placeholder="搜尋英文或中文" aria-label="搜尋單字"><button class="chip" id="bad">只看答錯過的</button><button class="go" id="bookRev">開始複習</button></div><div id="list"></div></section>
+<section id="log" class="card" hidden><h1>成績紀錄</h1><div id="logSum"></div><div id="rows"></div></section>
+<section id="cfg" class="card" hidden><h1>設定</h1>
+<h2>單字來源</h2><div class="acts" id="srcs"></div>
+<h2>單字難度（可複選）</h2><div class="acts" id="lvs"></div>
+<h2>每日題數</h2><div class="acts" id="ns"></div><p class="ok" id="cfgMsg" role="status" style="min-height:1.6em;margin-top:12px"></p>
+<div id="inst" hidden><h2>安裝到裝置</h2><p>iPhone、iPad：用 Safari 開啟，按分享，再選「加入主畫面」。<br>Android：用 Chrome 開啟，從選單選「安裝應用程式」或「加到主畫面」。<br>電腦：用 Chrome 或 Edge 開啟，按網址列右側的安裝圖示。</p></div>
+<h2>備份與搬移</h2><p class="muted">複製備份碼，就能把成績和單字搬到另一台裝置或另一個版本。</p>
+<textarea id="code" rows="3" readonly aria-label="備份碼" style="margin-top:12px"></textarea><button class="alt" id="copy">複製備份碼</button>
+<label for="paste">貼上備份碼來還原</label><textarea id="paste" rows="3"></textarea><button class="alt" id="load">還原並合併</button><p class="ok" id="bkMsg" role="status" style="margin-top:12px"></p></section>
+<section id="study" class="card" hidden>
+<div class="top"><span>學習例句</span><span id="sNo"></span></div><div class="bar" id="sBar"></div>
+<p class="pic" id="sPic" aria-hidden="true"></p><button class="say word" id="sWord" lang="en"></button><p class="ipa" id="sIpa"></p><p class="mean" id="sMean"></p>
+<button class="say sen" id="sSen" lang="en"></button><p class="zh" id="sZh"></p>
+<p class="tip">語音會自動播放。想再聽一次，點單字或句子。</p>
+<div class="nav"><button class="alt" id="sPrev">上一個</button><button class="go" id="sNext"></button></div>
+</section>
+<style>
+#qSen{margin-bottom:26px}
+.gap{display:inline-block;min-width:5.5em;text-align:center;line-height:1.3;border-radius:4px;background:var(--sheet);color:transparent}
+.gap.full{background:var(--tint);color:var(--blue);font-weight:700;padding-inline:.35em;min-width:0}
+#opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#opts button{background:none;box-shadow:inset 0 0 0 2px var(--line);font-size:clamp(16px,4vw,19px);padding:14px 8px;overflow-wrap:anywhere}
+#opts button[aria-pressed=true]{background:var(--btn);color:#fff;box-shadow:none}
+label{display:block;margin:22px 0 6px;font-weight:600}
+#typed{width:100%;min-height:52px;font-size:18px;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:transparent}
+#typed.used{border-color:var(--btn)}
+#warn{color:var(--red);min-height:1.6em;margin-top:14px;font-weight:600}
+#quiz .nav{margin-top:8px}
+</style>
+<section id="quiz" class="card" hidden>
+<div class="top"><span>克漏字測驗</span><span id="qNo"></span></div><div class="bar" id="qBar"></div>
+<p class="sen" id="qSen" lang="en"></p>
+<div id="opts" lang="en" role="group" aria-label="選項"></div>
+<label for="typed">或自己輸入答案</label>
+<input id="typed" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="30">
+<p id="warn" role="status"></p>
+<div class="nav"><button class="alt" id="qPrev">上一題</button><button class="go" id="qNext"></button></div>
+</section>
+<style>
+.score{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:24px}
+.score strong{font-size:clamp(72px,18vw,120px);line-height:.9;color:var(--red)}
+.score p{font-size:18px}
+#result h2{font-size:24px;margin:36px 0 4px}
+.item{border-top:1px solid var(--line);padding:20px 0}
+.item .sen{font-size:20px}.item .zh{font-size:16px;margin-top:4px}
+.item dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:14px 0 0}
+.item dt{color:var(--soft)}.item dd{margin:0;overflow-wrap:anywhere}.bad{color:var(--red);font-weight:600}.ok{color:var(--blue);font-weight:600}
+</style>
+<section id="result" class="card" hidden>
+<div class="score"><strong id="pts"></strong><p id="sum"></p></div>
+<div class="acts"><button class="go" id="newSet">學新的 10 個字</button><button class="alt" id="again">同一組再考一次</button></div>
+<p class="tip">點英文句子可以聽完整發音。</p>
+<div id="wrongs"></div><div id="rights"></div>
+</section>
+</main>
+<script src="words.js"></script>
+<script>
+{
+const BANK=window.WORDS.map(([lv,w,pos,ipa,zh,s,szh,why,d,my])=>{const [a,f,b]=s.split('*');return{p:(window.PICS||{})[w]||'',my:!!my||(window.MINE||[]).includes(w),lv,w,f,pos,ipa,zh,a,b,s:a+f+b,szh,why,d:d.split(',').map(x=>x.split(' '))}});
+const MAP=Object.fromEntries(BANK.map((b,i)=>[b.w,i])),LV={1:'初級',2:'中級',3:'高級'},NS=[5,10,15,20],KIND={daily:'每日練習',extra:'加練',review:'複習',again:'重考'};
+const LOW=Object.fromEntries(BANK.map((b,i)=>[b.w.toLowerCase(),i]));
+const $=id=>document.getElementById(id),KEY='cloze-v2';
+const mix=a=>{a=[...a];for(let i=a.length;i-->1;){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const norm=t=>(t||'').trim().toLowerCase();
+const today=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
+const md=d=>d.slice(5).split('-').map(Number).join('/');
+let P,S; // P：全部紀錄；S：目前這一組（P.cur）
+
+/* ---------- 語音 ---------- */
+const syn=window.speechSynthesis;let job=0,held=[];
+const pickVoice=()=>{const all=syn?.getVoices()||[],v=all.filter(x=>/^en/i.test(x.lang)),off=navigator.onLine===false;
+  const rank=x=>(off&&x.localService?20:0)+(/^en[-_]US/i.test(x.lang)?4:0)+(/natural|online|google|samantha|ava/i.test(x.name)?3:0);
+  $('note').hidden=!!syn&&!(all.length&&!v.length);return v.sort((x,y)=>rank(y)-rank(x))[0]};
+pickVoice();syn?.addEventListener?.('voiceschanged',pickVoice);
+const hush=()=>{job++;syn?.cancel();document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'))};
+// parts: [文字, 要標示的元素, 速度]；依序自動播放
+function say(parts,gap=450){
+  hush();if(!syn)return;const me=job,voice=pickVoice();held=[];
+  const step=i=>{if(me!==job||i>=parts.length)return;const [t,el,rate]=parts[i],u=new SpeechSynthesisUtterance(t);
+    u.lang='en-US';if(voice)u.voice=voice;u.rate=rate||.9;held.push(u);
+    u.onstart=()=>me===job&&el?.classList.add('now');
+    u.onend=()=>{el?.classList.remove('now');if(me===job)setTimeout(step,gap,i+1)};
+    u.onerror=()=>el?.classList.remove('now');syn.speak(u)};
+  step(0)}
+
+/* ---------- 紀錄：檢查、合併、保存 ---------- */
+const int=(x,m=1e6)=>Number.isFinite(+x)?Math.min(m,Math.max(0,Math.floor(+x))):0,isDay=d=>/^\d{4}-\d\d-\d\d$/.test(d);
+function okSet(s){if(!s||!Array.isArray(s.set)||!s.set.length||!s.set.every(k=>BANK[k])||!['study','quiz','result'].includes(s.stage))return null;
+  const n=s.set.length,z=Array.isArray(s.quiz)&&s.quiz.length===n&&s.quiz.every(x=>BANK[x?.k]&&Array.isArray(x.o)&&typeof x.v==='string');
+  if(s.stage!=='study'&&!z)return null;
+  return{id:String(s.id||Math.random()),kind:KIND[s.kind]?s.kind:'daily',day:isDay(s.day)?s.day:today(),set:s.set,i:int(s.i,n-1),seen:int(s.seen,n),quiz:z?s.quiz:null,q:int(s.q,n-1),stage:s.stage,begun:!!s.begun}}
+function clean(o){if(!o||typeof o!=='object')return null;const lv=[1,2,3].filter(x=>o.cfg?.lv?.includes?.(x)),learned={};
+  for(const w in o.learned||{})if(w in MAP){const r=o.learned[w]||{};learned[w]={f:isDay(r.f)?r.f:today(),l:int(r.l,1e14),ok:int(r.ok),no:int(r.no)}}
+  const cur=okSet(o.cur),up=!o.cfg?.src&&cur&&!cur.begun; // 舊設定：還沒開始的那組改用新題庫重出
+  return{v:2,at:int(o.at,1e14),cfg:{src:o.cfg?.src==='all'?'all':'mine',lv:lv.length?lv:[1,2],n:NS.includes(o.cfg?.n)?o.cfg.n:10},learned,daily:isDay(o.daily)&&!up?o.daily:'',
+    log:(Array.isArray(o.log)?o.log:[]).filter(r=>r&&isDay(r.d)&&int(r.n)).map(r=>({t:int(r.t,1e14),d:r.d,k:KIND[r.k]?r.k:'daily',n:int(r.n,99),ok:int(r.ok,int(r.n,99)),x:(Array.isArray(r.x)?r.x:[]).filter(w=>w in MAP),s:String(r.s||'')})).slice(-500),
+    cur:up?null:cur,park:(Array.isArray(o.park)?o.park:[]).map(okSet).filter(Boolean).slice(-4)}}
+const open=s=>s&&s.begun&&s.stage!=='result';
+function absorb(r,full){ // 併入另一份紀錄；full 時採用較新那份的進度與設定
+  const m=new Map([...r.log,...P.log].map(x=>[x.t+x.s,x]));P.log=[...m.values()].sort((a,b)=>a.t-b.t).slice(-500);
+  for(const w in r.learned){const a=P.learned[w],b=r.learned[w];P.learned[w]=a?{f:a.f<b.f?a.f:b.f,l:Math.max(a.l,b.l),ok:Math.max(a.ok,b.ok),no:Math.max(a.no,b.no)}:b}
+  if(!full)return;let lose=[r.cur,...r.park];
+  if(r.at>P.at){lose=[P.cur,...P.park];P.cur=r.cur;P.park=r.park;P.cfg=r.cfg;P.daily=r.daily;P.at=r.at;S=P.cur}
+  for(const s of lose)if(open(s)&&s.id!==P.cur?.id&&!P.park.some(x=>x.id===s.id)&&!P.log.some(l=>l.s===s.id))P.park.push(s)}
+let doc=null,timer=0,busy=false;
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}};
+function save(auto){if(!auto)P.at=Date.now();local();push()}
+function push(){if(!doc)return;clearTimeout(timer);timer=setTimeout(async()=>{if(busy)return push();busy=true;
+  try{const s=await doc.get();if(s.exists)absorb(clean(JSON.parse(JSON.stringify(s.data()))),false);await doc.set(JSON.parse(JSON.stringify(P)));local()}catch{}busy=false},1500)}
+async function connect(){try{const [db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);if(!db||!user)return;
+  const id=await user.id();if(!id)return;const d=db.collection('data/users/'+id).doc('main'),s=await d.get();
+  if(s.exists){const r=clean(JSON.parse(JSON.stringify(s.data())));if(r){absorb(r,true);local()}}
+  doc=d;push();if(!$('home').hidden)home();if(!$('book').hidden)book();if(!$('log').hidden)logs()}catch{}}
+
+/* ---------- 出題 ---------- */
+// 先挑沒學過的；學完了就挑最久沒碰的
+function pick(avoid=[]){const pool=BANK.map((_,i)=>i).filter(i=>P.cfg.lv.includes(BANK[i].lv)&&(P.cfg.src==='all'||BANK[i].my)),L=i=>P.learned[BANK[i].w];
+  const a=i=>avoid.includes(i)?1:0,f=mix(pool.filter(i=>!L(i))),o=mix(pool.filter(L)).sort((x,y)=>L(x).l-L(y).l);
+  return[...f,...o].sort((x,y)=>a(x)-a(y)).slice(0,P.cfg.n)}
+const make=(kind,set)=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind,day:today(),set,i:0,seen:0,quiz:null,q:0,stage:'study',begun:false});
+const makeQuiz=()=>{S.quiz=mix(S.set).map(k=>({k,o:mix([BANK[k].f,...mix(BANK[k].d).slice(0,3).map(x=>x[0])]),v:'',by:''}));S.q=0;S.stage='quiz'};
+const use=s=>{P.cur=S=s};
+function park(){if(S&&S.stage!=='result')P.park=[...P.park.filter(x=>x.id!==S.id),S].slice(-4)}
+function rollover(){S=P.cur;if(P.daily===today()&&S)return;
+  if(open(S))park();P.park=P.park.filter(open);P.daily=today();use(make('daily',pick()));save(true)}
+function extra(){park();use(make('extra',pick(S?.set)));go()}
+function review(){const s=(w)=>P.learned[w],a=mix(Object.keys(P.learned)).sort((x,y)=>(s(y).no-s(y).ok)-(s(x).no-s(x).ok)||s(x).l-s(y).l).slice(0,P.cfg.n);
+  if(!a.length)return;park();use(make('review',a.map(w=>MAP[w])));makeQuiz();go()}
+
+/* ---------- 畫面切換 ---------- */
+const VIEWS=['home','book','log','cfg','study','quiz','result'];
+const show=id=>{for(const x of VIEWS)$(x).hidden=x!==id;const tab=['home','book','log','cfg'].includes(id);$('tabs').hidden=!tab;$('homeBtn').hidden=tab;
+  for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.v===id?'page':'false');scrollTo(0,0)};
+const bar=(id,n)=>$(id).innerHTML=S.set.map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){hush();({home,book,log:logs,cfg})[v]()}};
+$('homeBtn').onclick=()=>home();
+addEventListener('visibilitychange',()=>{if(document.hidden)hush();else if(!$('home').hidden)home()});
+
+/* ---------- 今天 ---------- */
+function home(){hush();rollover();const n=S.set.length,done=S.stage==='result',rv=S.kind==='review';
+  $('homeTitle').textContent=done?'這一組完成了':rv?`複習 ${n} 個學過的字`:S.kind==='extra'?`加練 ${n} 個字`:S.day===today()?`今天的 ${n} 個字`:`${md(S.day)} 的 ${n} 個字`;
+  $('homeText').textContent=!S.begun?'看完全部例句，就能開始測驗。':S.stage==='study'?`上次學到第 ${S.i+1} 個單字。`:S.stage==='quiz'?`測驗進行到第 ${S.q+1} 題，作答紀錄都還在。`:'明天會自動換上新的題目。現在也可以繼續加練或複習。';
+  $('words').innerHTML=S.set.map(k=>`<li>${BANK[k].w}</li>`).join('');$('words').hidden=S.stage==='quiz';
+  $('start').textContent=!S.begun?'開始學習':S.stage==='study'?'繼續學習':S.stage==='quiz'?'繼續測驗':'看成績與解析';
+  $('fresh').hidden=S.begun;$('more').hidden=!done;$('more').textContent=`再學 ${P.cfg.n} 個字`;$('rev').hidden=!Object.keys(P.learned).length||rv&&!done;
+  $('parked').innerHTML=P.park.map((s,i)=>`<button class="alt" data-i="${i}">${s.begun?'接續':'回到'} ${md(s.day)} 的${KIND[s.kind]}（${s.set.length} 題）</button>`).join('');
+  show('home')}
+const go=()=>{S.begun=true;save();({study,quiz,result})[S.stage]()};
+$('start').onclick=go;$('more').onclick=extra;$('newSet').onclick=extra;$('rev').onclick=review;
+$('fresh').onclick=()=>{use(make(S.kind,pick(S.set)));save();home()};
+$('parked').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;const s=P.park.splice(+i,1)[0];park();use(s);go()};
+
+/* ---------- 學習 ---------- */
+function study(){
+  const c=BANK[S.set[S.i]],n=S.set.length;S.seen=Math.max(S.seen,S.i+1);
+  P.learned[c.w]={...(P.learned[c.w]||{f:today(),ok:0,no:0}),l:Date.now()};save();
+  $('sNo').textContent=`${S.i+1} / ${n}`;bar('sBar',S.i+1);
+  $('sPic').textContent=c.p;$('sPic').hidden=!c.p;$('sWord').textContent=c.w;$('sIpa').textContent=c.ipa;$('sMean').textContent=`${c.pos}　${c.zh}`;
+  $('sSen').innerHTML=esc(c.a)+`<b>${c.f}</b>`+esc(c.b);$('sZh').textContent=c.szh;
+  $('sPrev').hidden=!S.i;$('sNext').textContent=S.i<n-1?'下一個':'開始測驗';
+  show('study');say([[c.w,$('sWord'),.8],[c.s,$('sSen')]])}
+$('sWord').onclick=()=>say([[$('sWord').textContent,$('sWord'),.8]]);
+$('sSen').onclick=()=>say([[$('sSen').textContent,$('sSen')]]);
+$('sPrev').onclick=()=>{if(S.i){S.i--;study()}};
+$('sNext').onclick=()=>{if(S.i<S.set.length-1){S.i++;study()}else if(S.seen===S.set.length){makeQuiz();save();quiz()}};
+
+/* ---------- 測驗 ---------- */
+// 未作答時空格處停頓；已作答時唸出填入自己答案的句子，不洩漏正解
+function sayQ(){const x=S.quiz[S.q],c=BANK[x.k];
+  if(norm(x.v))return say([[c.a+x.v.trim()+c.b,$('qSen')]]);
+  say([c.a,c.b.replace(/^[^A-Za-z]+/,'')].filter(t=>/[A-Za-z]/.test(t)).map(t=>[t,$('qSen')]),900)}
+function paint(){const x=S.quiz[S.q],c=BANK[x.k],has=!!norm(x.v);
+  $('qSen').innerHTML=esc(c.a)+(has?`<span class="gap full">${esc(x.v.trim())}</span>`:'<span class="gap" role="img" aria-label="空格">空格</span>')+esc(c.b);
+  for(const b of $('opts').children)b.setAttribute('aria-pressed',x.by==='pick'&&b.textContent===x.v);
+  $('typed').classList.toggle('used',x.by==='type'&&has);
+  $('qNext').setAttribute('aria-disabled',!has);if(has)$('warn').textContent=''}
+function quiz(){const x=S.quiz[S.q],n=S.quiz.length;
+  $('qNo').textContent=`第 ${S.q+1} 題，共 ${n} 題`;bar('qBar',S.q+1);
+  $('opts').innerHTML=x.o.map(o=>`<button>${esc(o)}</button>`).join('');
+  $('typed').value=x.by==='type'?x.v:'';$('warn').textContent='';
+  $('qPrev').hidden=!S.q;$('qNext').textContent=S.q<n-1?'下一題':'交卷';
+  paint();show('quiz');sayQ()}
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.quiz[S.q];x.v=b.textContent;x.by='pick';$('typed').value='';save();paint();sayQ()};
+$('typed').oninput=e=>{const x=S.quiz[S.q];x.v=e.target.value;x.by='type';save();paint()};
+$('typed').onchange=()=>{if(!$('quiz').hidden&&norm(S.quiz[S.q].v))sayQ()};
+$('qPrev').onclick=()=>{if(S.q){S.q--;save();quiz()}};
+$('qNext').onclick=()=>{
+  if(!norm(S.quiz[S.q].v)){$('warn').textContent='請先選擇或輸入答案。';return}
+  if(S.q<S.quiz.length-1){S.q++;save();quiz();return}
+  const miss=S.quiz.findIndex(x=>!norm(x.v));if(miss>=0){S.q=miss;quiz();return}
+  const bad=[];for(const x of S.quiz){const w=BANK[x.k].w,r=P.learned[w]||={f:today(),l:0,ok:0,no:0};r.l=Date.now();if(norm(x.v)===norm(w))r.ok++;else{r.no++;bad.push(w)}}
+  P.log.push({t:Date.now(),d:today(),k:S.kind,n:S.quiz.length,ok:S.quiz.length-bad.length,x:bad,s:S.id});
+  S.stage='result';save();result()};
+
+/* ---------- 成績 ---------- */
+const pct=(a,b)=>Math.round(a/b*100);
+function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const r=[i];for(let j=1;j<=b.length;j++)r[j]=Math.min(p[j]+1,r[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=r}return p[b.length]}
+function item(x,n){const c=BANK[x.k],v=norm(x.v),ok=v===norm(c.w);let mine=esc(x.v.trim()),extra='';
+  if(!ok){const all=c.d.find(d=>norm(d[0])===v)||(v in LOW?[v,BANK[LOW[v]].zh]:null);
+    if(all){mine+=`（${all[1]}）`;extra=`${all[0]} 是「${all[1]}」，放進句子裡意思不通。`}
+    else extra=dist(v,c.w)<=2?'拼字很接近，再對照一次正確拼法。':'這個字和句子要的答案不同。'}
+  return `<div class="item">${c.p?`<p class="pic sm" aria-hidden="true">${c.p}</p>`:''}<button class="say sen" lang="en">${n+1}. ${esc(c.a)}<b>${c.f}</b>${esc(c.b)}</button><p class="zh">${c.szh}</p><dl>
+  ${ok?'':`<dt>你的答案</dt><dd class="bad">${mine}</dd>`}<dt>正確答案</dt><dd class="ok">${c.w}（${c.zh}）</dd><dt>解析</dt><dd>${esc(c.why)}${extra}</dd></dl></div>`}
+function result(){hush();const g=S.quiz.map((x,n)=>({x,n,ok:norm(x.v)===norm(BANK[x.k].w)})),r=g.filter(y=>y.ok),w=g.filter(y=>!y.ok);
+  $('pts').textContent=pct(r.length,g.length);$('sum').textContent=`滿分 100，答對 ${r.length} 題，答錯 ${w.length} 題`;$('newSet').textContent=`再學 ${P.cfg.n} 個字`;
+  $('wrongs').innerHTML=w.length?`<h2>錯題解析</h2>`+w.map(y=>item(y.x,y.n)).join(''):'';
+  $('rights').innerHTML=r.length?`<h2>答對的題目</h2>`+r.map(y=>item(y.x,y.n)).join(''):'';show('result')}
+$('result').addEventListener('click',e=>{const b=e.target.closest('.say');if(b)say([[b.textContent.replace(/^\d+\. /,''),b]])});
+$('again').onclick=()=>{use({...make('again',S.set),begun:true,seen:S.set.length});makeQuiz();save();quiz()};
+
+/* ---------- 單字 ---------- */
+let onlyBad=false;
+function book(){const all=Object.keys(P.learned),q=norm($('find').value);
+  $('bookSum').textContent=`學過 ${all.length} 個，單字庫共 ${BANK.length} 個`;$('bad').setAttribute('aria-pressed',onlyBad);
+  const a=all.filter(w=>(!onlyBad||P.learned[w].no)&&(!q||w.toLowerCase().includes(q)||BANK[MAP[w]].zh.includes(q))).sort((x,y)=>P.learned[y].l-P.learned[x].l);
+  $('list').innerHTML=a.map(w=>{const c=BANK[MAP[w]],r=P.learned[w];return`<details data-w="${w}"><summary><b lang="en">${w}</b><span>${c.p?`<span class="mini" aria-hidden="true">${c.p}</span> `:''}${c.zh}</span><small>${r.ok+r.no?`對 ${r.ok}　錯 ${r.no}`:'還沒考過'}</small></summary><p class="ipa">${c.ipa}　${c.pos}　${LV[c.lv]}</p><button class="say sen" lang="en">${esc(c.a)}<b>${c.f}</b>${esc(c.b)}</button><p class="zh">${c.szh}</p></details>`}).join('')||`<p class="none">${all.length?'沒有符合的單字。':'還沒有學過的單字。學過的例句會自動存到這裡。'}</p>`;
+  $('bookRev').hidden=!all.length;if($('book').hidden)show('book')}
+$('find').oninput=book;$('bad').onclick=()=>{onlyBad=!onlyBad;book()};$('bookRev').onclick=review;
+$('list').onclick=e=>{const d=e.target.closest('details');if(!d)return;const c=BANK[MAP[d.dataset.w]],s=e.target.closest('.say');
+  if(s)say([[c.s,s]]);else if(e.target.closest('summary')&&!d.open)say([[c.w,d.querySelector('b'),.8]])};
+
+/* ---------- 成績紀錄 ---------- */
+function logs(){const L=[...P.log].reverse();
+  $('logSum').innerHTML=L.length?`<div><strong>${L.length}</strong>考試次數</div><div><strong>${Math.round(L.reduce((a,r)=>a+pct(r.ok,r.n),0)/L.length)}</strong>平均分數</div><div><strong>${Math.max(...L.map(r=>pct(r.ok,r.n)))}</strong>最高分</div>`:'';
+  $('rows').innerHTML=L.slice(0,100).map(r=>{const p=pct(r.ok,r.n),t=new Date(r.t);return`<div class="row"><span>${r.d} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}　${KIND[r.k]}</span><strong>${p}</strong><i><u style="width:${p}%"></u></i><small>答對 ${r.ok} / ${r.n}${r.x.length?`　錯：<span lang="en">${r.x.join(', ')}</span>`:''}</small></div>`}).join('')||'<p class="none">還沒有成績。考完第一次就會記錄在這裡。</p>';
+  show('log')}
+
+/* ---------- 設定 ---------- */
+function cfg(msg=''){
+  $('srcs').innerHTML=[['mine','我的單字',BANK.filter(b=>b.my).length],['all','全部單字',BANK.length]].map(([k,t,n])=>`<button class="chip" data-s="${k}" aria-pressed="${P.cfg.src===k}">${t}（${n}）</button>`).join('');
+  $('lvs').innerHTML=[1,2,3].map(l=>`<button class="chip" data-l="${l}" aria-pressed="${P.cfg.lv.includes(l)}">${LV[l]}</button>`).join('');
+  $('ns').innerHTML=NS.map(n=>`<button class="chip" data-n="${n}" aria-pressed="${P.cfg.n===n}">${n} 題</button>`).join('');
+  $('cfgMsg').textContent=msg;$('code').value=JSON.stringify(P);$('inst').hidden=!window.PWA||matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;if($('cfg').hidden)show('cfg')}
+function applied(){let m='下一組開始使用新設定。';if(!S.begun&&S.kind!=='review'){use(make(S.kind,pick()));m='已套用到今天的題目。'}save();cfg(m)}
+$('lvs').onclick=e=>{const l=+e.target.dataset.l;if(!l)return;const a=P.cfg.lv,b=a.includes(l)?a.filter(x=>x!==l):[...a,l].sort();if(!b.length)return cfg('至少要選一種難度。');P.cfg.lv=b;applied()};
+$('srcs').onclick=e=>{const s=e.target.dataset.s;if(s){P.cfg.src=s;applied()}};
+$('ns').onclick=e=>{const n=+e.target.dataset.n;if(n){P.cfg.n=n;applied()}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);$('bkMsg').textContent='已複製備份碼。'}catch{$('code').focus();$('code').select();$('bkMsg').textContent='請按複製鍵，把選取的文字複製起來。'}};
+$('load').onclick=()=>{let r=null;try{const o=JSON.parse($('paste').value);if(o?.v===2)r=clean(o)}catch{}
+  if(!r){$('bkMsg').textContent='這不是有效的備份碼，請確認整段都有貼上。';return}
+  absorb(r,true);rollover();save();$('paste').value='';cfg();$('bkMsg').textContent=`已還原，目前有 ${Object.keys(P.learned).length} 個單字、${P.log.length} 筆成績。`};
+
+/* ---------- 啟動 ---------- */
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+P=clean(read(KEY));
+if(!P){P=clean({});const o=read('cloze-v1');if(o&&okSet(o)){const s=okSet(o);if(s.begun){ // 從第一版搬過來
+  for(const k of s.set.slice(0,s.seen))P.learned[BANK[k].w]={f:today(),l:Date.now(),ok:0,no:0};
+  P.cur=s;P.daily=today();P.at=Date.now()}}}
+home();connect();
+}
+</script>
+</body>
+</html>
