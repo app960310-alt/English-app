@@ -66,6 +66,7 @@ header{flex-wrap:wrap}#tabs{display:grid;grid-template-columns:repeat(4,minmax(0
 <ul id="words" lang="en"></ul>
 <div class="acts"><button class="go" id="start"></button><button class="alt" id="more" hidden></button><button class="alt" id="rev" hidden>複習學過的字</button><button class="alt" id="fresh">換一組單字</button></div>
 <div class="acts" id="parked" style="margin-top:12px"></div>
+<div id="gram"><h2>多空格文法題</h2><p>一句有兩到三個空格，考 be 動詞、介系詞、連接詞、時態、詞性和單字。每回 10 題，做完有逐格解析。</p><div class="acts"><button class="go" id="gramGo"></button><button class="alt" id="gramLast" hidden>看上次的解析</button></div></div>
 </section>
 <style>
 .card h1{font-size:32px;line-height:1.15;margin-bottom:6px}.muted,.none{color:var(--soft)}.none{padding:24px 0}
@@ -137,12 +138,31 @@ label{display:block;margin:22px 0 6px;font-weight:600}
 <p class="tip">點英文句子可以聽完整發音。</p>
 <div id="wrongs"></div><div id="rights"></div>
 </section>
+<style>
+#gram{margin-top:36px;padding-top:24px;border-top:1px solid #ffffff59}#gram h2{font-size:24px;margin-bottom:6px}#gram .acts{margin-top:18px}
+#gSen{margin-bottom:22px;line-height:1.7}#gSen .gap{color:#fff;font-weight:700;min-width:3.6em}#gSen .gap.full{color:var(--blue);min-width:0}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{padding:0;font-weight:600;margin-bottom:8px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:640px){.opts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.opts button{background:none;box-shadow:inset 0 0 0 2px var(--line);font-size:17px;padding:10px 8px;overflow-wrap:anywhere}.opts button[aria-pressed=true]{background:var(--btn);color:#fff;box-shadow:none}
+#gWarn{color:var(--red);min-height:1.6em;font-weight:600}#gquiz .nav{margin-top:8px}
+#gresult h2{font-size:24px;margin:36px 0 4px}.blank{margin-top:18px}.blank dl{margin-top:4px}
+</style>
+<section id="gquiz" class="card" hidden><div class="top"><span>文法題</span><span id="gNo"></span></div><div class="bar" id="gBar"></div>
+<p class="sen" id="gSen" lang="en"></p><div id="gOpts"></div><p id="gWarn" role="status"></p>
+<div class="nav"><button class="alt" id="gPrev">上一題</button><button class="go" id="gNext"></button></div></section>
+<section id="gresult" class="card" hidden><div class="score"><strong id="gPts"></strong><p id="gSum"></p></div>
+<div class="acts"><button class="go" id="gMore">再做 10 題</button><button class="alt" id="gAgain">同一組再考一次</button></div>
+<p class="tip">點英文句子可以聽完整發音。</p><div id="gWrongs"></div><div id="gRights"></div></section>
 </main>
 <script src="words.js"></script>
 <script>
 {
-const BANK=window.WORDS.map(([lv,w,pos,ipa,zh,s,szh,why,d,my])=>{const [a,f,b]=s.split('*');return{p:(window.PICS||{})[w]||'',my:!!my||(window.MINE||[]).includes(w),lv,w,f,pos,ipa,zh,a,b,s:a+f+b,szh,why,d:d.split(',').map(x=>x.split(' '))}});
-const MAP=Object.fromEntries(BANK.map((b,i)=>[b.w,i])),LV={1:'初級',2:'中級',3:'高級'},NS=[5,10,15,20],KIND={daily:'每日練習',extra:'加練',review:'複習',again:'重考'};
+const BANK=window.WORDS.map(([lv,w,pos,ipa,zh,s,szh,why,d,my])=>{const [a,f,b]=s.split('*');return{p:(window.PICS||{})[w]||'',my:my===1||(window.MINE||[]).includes(w),tc:my===2,lv,w,f,pos,ipa,zh,a,b,s:a+f+b,szh,why,d:d.split(',').map(x=>{const[e,z]=x.split(' ');return[e.replace(/_/g,' '),z]})}});
+const MAP=Object.fromEntries(BANK.map((b,i)=>[b.w,i])),LV={1:'初級',2:'中級',3:'高級'},NS=[5,10,15,20],KIND={daily:'每日練習',extra:'加練',review:'複習',again:'重考',gram:'文法題'};
+// 文法題：句子裡的 [答案] 是空格；o：錯誤選項
+const GRAM=(window.GRAM||[]).map(l=>{const [s,zh,...g]=l.split('|'),t=s.split(/\[|\]/);return{t:t.filter((_,i)=>i%2===0),zh,g:g.map((x,i)=>{const e=x.indexOf('=');return{a:t[i*2+1],k:x[0],o:x.slice(2,e).split(','),why:x.slice(e+1)}})}});
+const GZ=Object.fromEntries('passengers 乘客,salaries 薪水,holidays 假日,painted 油漆,borrowed 借入,cooked 煮,umbrellas 雨傘,kitchens 廚房,breakfast 早餐,swallows 吞,apologizes 道歉,melts 融化,swept 掃,peeled 剝皮,swallowed 吞,paint 油漆,repaired 修理,delivered 遞送,rain 雨,folded 摺,parked 停車,mailed 郵寄,swim 游泳,delicious 美味的,passports 護照,recipes 食譜'.split(',').map(x=>x.split(' ')));
+const GK={w:'單字',b:'be 動詞',p:'介系詞',c:'連接詞',t:'時態與詞性'},GN=10;
 const LOW=Object.fromEntries(BANK.map((b,i)=>[b.w.toLowerCase(),i]));
 const $=id=>document.getElementById(id),KEY='cloze-v2';
 const mix=a=>{a=[...a];for(let i=a.length;i-->1;){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -175,18 +195,23 @@ function okSet(s){if(!s||!Array.isArray(s.set)||!s.set.length||!s.set.every(k=>B
   const n=s.set.length,z=Array.isArray(s.quiz)&&s.quiz.length===n&&s.quiz.every(x=>BANK[x?.k]&&Array.isArray(x.o)&&typeof x.v==='string');
   if(s.stage!=='study'&&!z)return null;
   return{id:String(s.id||Math.random()),kind:KIND[s.kind]?s.kind:'daily',day:isDay(s.day)?s.day:today(),set:s.set,i:int(s.i,n-1),seen:int(s.seen,n),quiz:z?s.quiz:null,q:int(s.q,n-1),stage:s.stage,begun:!!s.begun}}
+function okG(g){if(!g||!Array.isArray(g.set)||g.set.length!==GN||!['quiz','result'].includes(g.stage))return null;
+  if(!g.set.every(x=>GRAM[x?.k]&&[x.o,x.v].every(y=>Array.isArray(y)&&y.length===GRAM[x.k].g.length)&&x.o.every(Array.isArray)&&x.v.every(v=>typeof v==='string')))return null;
+  return{id:String(g.id||''),set:g.set,q:int(g.q,GN-1),stage:g.stage}}
 function clean(o){if(!o||typeof o!=='object')return null;const lv=[1,2,3].filter(x=>o.cfg?.lv?.includes?.(x)),learned={};
   for(const w in o.learned||{})if(w in MAP){const r=o.learned[w]||{};learned[w]={f:isDay(r.f)?r.f:today(),l:int(r.l,1e14),ok:int(r.ok),no:int(r.no)}}
   const cur=okSet(o.cur),up=!o.cfg?.src&&cur&&!cur.begun; // 舊設定：還沒開始的那組改用新題庫重出
-  return{v:2,at:int(o.at,1e14),cfg:{src:o.cfg?.src==='all'?'all':'mine',lv:lv.length?lv:[1,2],n:NS.includes(o.cfg?.n)?o.cfg.n:10},learned,daily:isDay(o.daily)&&!up?o.daily:'',
+  return{v:2,at:int(o.at,1e14),cfg:{src:['all','toeic'].includes(o.cfg?.src)?o.cfg.src:'mine',lv:lv.length?lv:[1,2],n:NS.includes(o.cfg?.n)?o.cfg.n:10},learned,daily:isDay(o.daily)&&!up?o.daily:'',
+    g:okG(o.g),gs:Object.fromEntries(Object.entries(o.gs||{}).filter(([k])=>GRAM[k]).map(([k,t])=>[k,int(t,1e14)])),
     log:(Array.isArray(o.log)?o.log:[]).filter(r=>r&&isDay(r.d)&&int(r.n)).map(r=>({t:int(r.t,1e14),d:r.d,k:KIND[r.k]?r.k:'daily',n:int(r.n,99),ok:int(r.ok,int(r.n,99)),x:(Array.isArray(r.x)?r.x:[]).filter(w=>w in MAP),s:String(r.s||'')})).slice(-500),
     cur:up?null:cur,park:(Array.isArray(o.park)?o.park:[]).map(okSet).filter(Boolean).slice(-4)}}
 const open=s=>s&&s.begun&&s.stage!=='result';
 function absorb(r,full){ // 併入另一份紀錄；full 時採用較新那份的進度與設定
   const m=new Map([...r.log,...P.log].map(x=>[x.t+x.s,x]));P.log=[...m.values()].sort((a,b)=>a.t-b.t).slice(-500);
   for(const w in r.learned){const a=P.learned[w],b=r.learned[w];P.learned[w]=a?{f:a.f<b.f?a.f:b.f,l:Math.max(a.l,b.l),ok:Math.max(a.ok,b.ok),no:Math.max(a.no,b.no)}:b}
+  for(const k in r.gs)P.gs[k]=Math.max(P.gs[k]||0,r.gs[k]);
   if(!full)return;let lose=[r.cur,...r.park];
-  if(r.at>P.at){lose=[P.cur,...P.park];P.cur=r.cur;P.park=r.park;P.cfg=r.cfg;P.daily=r.daily;P.at=r.at;S=P.cur}
+  if(r.at>P.at){lose=[P.cur,...P.park];P.cur=r.cur;P.park=r.park;P.cfg=r.cfg;P.daily=r.daily;P.g=r.g;P.at=r.at;S=P.cur}
   for(const s of lose)if(open(s)&&s.id!==P.cur?.id&&!P.park.some(x=>x.id===s.id)&&!P.log.some(l=>l.s===s.id))P.park.push(s)}
 let doc=null,timer=0,busy=false;
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}};
@@ -200,7 +225,7 @@ async function connect(){try{const [db,user]=await Promise.all([window.claude?.u
 
 /* ---------- 出題 ---------- */
 // 先挑沒學過的；學完了就挑最久沒碰的
-function pick(avoid=[]){const pool=BANK.map((_,i)=>i).filter(i=>P.cfg.lv.includes(BANK[i].lv)&&(P.cfg.src==='all'||BANK[i].my)),L=i=>P.learned[BANK[i].w];
+function pick(avoid=[]){const pool=BANK.map((_,i)=>i).filter(i=>P.cfg.lv.includes(BANK[i].lv)&&(P.cfg.src==='all'||(P.cfg.src==='toeic'?BANK[i].tc:BANK[i].my))),L=i=>P.learned[BANK[i].w];
   const a=i=>avoid.includes(i)?1:0,f=mix(pool.filter(i=>!L(i))),o=mix(pool.filter(L)).sort((x,y)=>L(x).l-L(y).l);
   return[...f,...o].sort((x,y)=>a(x)-a(y)).slice(0,P.cfg.n)}
 const make=(kind,set)=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind,day:today(),set,i:0,seen:0,quiz:null,q:0,stage:'study',begun:false});
@@ -214,7 +239,7 @@ function review(){const s=(w)=>P.learned[w],a=mix(Object.keys(P.learned)).sort((
   if(!a.length)return;park();use(make('review',a.map(w=>MAP[w])));makeQuiz();go()}
 
 /* ---------- 畫面切換 ---------- */
-const VIEWS=['home','book','log','cfg','study','quiz','result'];
+const VIEWS=['home','book','log','cfg','study','quiz','result','gquiz','gresult'];
 const show=id=>{for(const x of VIEWS)$(x).hidden=x!==id;const tab=['home','book','log','cfg'].includes(id);$('tabs').hidden=!tab;$('homeBtn').hidden=tab;
   for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.v===id?'page':'false');scrollTo(0,0)};
 const bar=(id,n)=>$(id).innerHTML=S.set.map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
@@ -229,6 +254,7 @@ function home(){hush();rollover();const n=S.set.length,done=S.stage==='result',r
   $('words').innerHTML=S.set.map(k=>`<li>${BANK[k].w}</li>`).join('');$('words').hidden=S.stage==='quiz';
   $('start').textContent=!S.begun?'開始學習':S.stage==='study'?'繼續學習':S.stage==='quiz'?'繼續測驗':'看成績與解析';
   $('fresh').hidden=S.begun;$('more').hidden=!done;$('more').textContent=`再學 ${P.cfg.n} 個字`;$('rev').hidden=!Object.keys(P.learned).length||rv&&!done;
+  $('gram').hidden=GRAM.length<GN;const on=P.g?.stage==='quiz';$('gramGo').textContent=on?`繼續第 ${P.g.q+1} 題`:'開始文法題';$('gramLast').hidden=P.g?.stage!=='result';
   $('parked').innerHTML=P.park.map((s,i)=>`<button class="alt" data-i="${i}">${s.begun?'接續':'回到'} ${md(s.day)} 的${KIND[s.kind]}（${s.set.length} 題）</button>`).join('');
   show('home')}
 const go=()=>{S.begun=true;save();({study,quiz,result})[S.stage]()};
@@ -294,6 +320,41 @@ function result(){hush();const g=S.quiz.map((x,n)=>({x,n,ok:norm(x.v)===norm(BAN
 $('result').addEventListener('click',e=>{const b=e.target.closest('.say');if(b)say([[b.textContent.replace(/^\d+\. /,''),b]])});
 $('again').onclick=()=>{use({...make('again',S.set),begun:true,seen:S.set.length});makeQuiz();save();quiz()};
 
+/* ---------- 文法題：一句兩到三格 ---------- */
+function gNew(){const l=i=>P.gs[i]||0,set=mix(GRAM.map((_,i)=>i)).sort((x,y)=>l(x)-l(y)).slice(0,GN);
+  P.g={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),set:mix(set).map(k=>({k,o:GRAM[k].g.map(b=>mix([b.a,...b.o])),v:GRAM[k].g.map(()=>'')})),q:0,stage:'quiz'}}
+const gText=(c,v)=>c.t.map((t,i)=>t+(v[i]??'')).join('');
+function gSay(){const x=P.g.set[P.g.q],c=GRAM[x.k];
+  if(x.v.every(Boolean))return say([[gText(c,x.v),$('gSen')]]);
+  say(c.t.map(t=>t.replace(/^[^A-Za-z]+/,'')).filter(Boolean).map(t=>[t,$('gSen')]),800)}
+function gPaint(){const x=P.g.set[P.g.q],c=GRAM[x.k],full=x.v.every(Boolean);
+  $('gSen').innerHTML=c.t.map((t,i)=>esc(t)+(i<c.g.length?`<span class="gap${x.v[i]?' full':''}"${x.v[i]?'':` role="img" aria-label="空格 ${i+1}"`}>${x.v[i]?esc(x.v[i]):i+1}</span>`:'')).join('');
+  $('gOpts').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',x.v[b.dataset.g]===b.textContent));
+  $('gNext').setAttribute('aria-disabled',!full);if(full)$('gWarn').textContent=''}
+function gquiz(){const x=P.g.set[P.g.q],q=P.g.q;
+  $('gNo').textContent=`第 ${q+1} 題，共 ${GN} 題`;$('gBar').innerHTML=P.g.set.map((_,i)=>`<i class="${i<=q?'on':''}"></i>`).join('');
+  $('gOpts').innerHTML=x.o.map((o,i)=>`<fieldset><legend>空格 ${i+1}</legend><div class="opts" lang="en">${o.map(w=>`<button data-g="${i}">${esc(w)}</button>`).join('')}</div></fieldset>`).join('');
+  $('gWarn').textContent='';$('gPrev').hidden=!q;$('gNext').textContent=q<GN-1?'下一題':'交卷';gPaint();show('gquiz');gSay()}
+$('gOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=P.g.set[P.g.q];x.v[b.dataset.g]=b.textContent;save();gPaint();if(x.v.every(Boolean))gSay()};
+$('gPrev').onclick=()=>{if(P.g.q){P.g.q--;save();gquiz()}};
+$('gNext').onclick=()=>{const no=x=>x.v.findIndex(v=>!v),n=no(P.g.set[P.g.q]);
+  if(n>=0){$('gWarn').textContent=`空格 ${n+1} 還沒選。`;return}
+  if(P.g.q<GN-1){P.g.q++;save();gquiz();return}
+  const m=P.g.set.findIndex(x=>no(x)>=0);if(m>=0){P.g.q=m;gquiz();return}
+  let ok=0,all=0;for(const x of P.g.set){P.gs[x.k]=Date.now();GRAM[x.k].g.forEach((b,i)=>{all++;if(x.v[i]===b.a)ok++})}
+  P.log.push({t:Date.now(),d:today(),k:'gram',n:all,ok,x:[],s:P.g.id});P.g.stage='result';save();gresult()};
+function gItem(x,n){const c=GRAM[x.k];return`<div class="item"><button class="say sen" lang="en">${n+1}. ${c.t.map((t,i)=>esc(t)+(c.g[i]?`<b>${esc(c.g[i].a)}</b>`:'')).join('')}</button><p class="zh">${esc(c.zh)}</p>`+
+  c.g.map((b,i)=>{const ok=x.v[i]===b.a,z=b.k==='w'?b.o.filter(o=>!b.why.includes(o)).map(o=>[o,GZ[o]||BANK[LOW[o.toLowerCase()]]?.zh]).filter(o=>o[1]).map(o=>`${o[0]} 是「${o[1]}」`).join('，'):'';
+    return`<div class="blank"><p><strong>空格 ${i+1}</strong>　${GK[b.k]}　<span class="${ok?'ok':'bad'}">${ok?'答對':'答錯'}</span></p><dl>${ok?'':`<dt>你的答案</dt><dd class="bad" lang="en">${esc(x.v[i])}</dd>`}<dt>正確答案</dt><dd class="ok" lang="en">${esc(b.a)}</dd><dt>解析</dt><dd>${esc(b.why)}${z?esc(z)+'，放進句子都不通。':''}</dd></dl></div>`}).join('')+'</div>'}
+function gresult(){hush();const g=P.g.set.map((x,n)=>({x,n,ok:GRAM[x.k].g.filter((b,i)=>x.v[i]===b.a).length,all:x.v.length})),ok=g.reduce((a,y)=>a+y.ok,0),all=g.reduce((a,y)=>a+y.all,0),w=g.filter(y=>y.ok<y.all),r=g.filter(y=>y.ok===y.all);
+  $('gPts').textContent=pct(ok,all);$('gSum').textContent=`滿分 100，${all} 格答對 ${ok} 格，${GN} 句中有 ${r.length} 句全對`;
+  $('gWrongs').innerHTML=w.length?'<h2>錯題解析</h2>'+w.map(y=>gItem(y.x,y.n)).join(''):'';
+  $('gRights').innerHTML=r.length?'<h2>全對的題目</h2>'+r.map(y=>gItem(y.x,y.n)).join(''):'';show('gresult')}
+$('gresult').addEventListener('click',e=>{const b=e.target.closest('.say');if(b)say([[b.textContent.replace(/^\d+\. /,''),b]])});
+$('gramGo').onclick=()=>{if(P.g?.stage!=='quiz'){gNew();save()}gquiz()};$('gramLast').onclick=gresult;
+$('gMore').onclick=()=>{gNew();save();gquiz()};
+$('gAgain').onclick=()=>{P.g={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),set:mix(P.g.set).map(x=>({k:x.k,o:x.o.map(mix),v:x.v.map(()=>'')})),q:0,stage:'quiz'};save();gquiz()};
+
 /* ---------- 單字 ---------- */
 let onlyBad=false;
 function book(){const all=Object.keys(P.learned),q=norm($('find').value);
@@ -308,12 +369,12 @@ $('list').onclick=e=>{const d=e.target.closest('details');if(!d)return;const c=B
 /* ---------- 成績紀錄 ---------- */
 function logs(){const L=[...P.log].reverse();
   $('logSum').innerHTML=L.length?`<div><strong>${L.length}</strong>考試次數</div><div><strong>${Math.round(L.reduce((a,r)=>a+pct(r.ok,r.n),0)/L.length)}</strong>平均分數</div><div><strong>${Math.max(...L.map(r=>pct(r.ok,r.n)))}</strong>最高分</div>`:'';
-  $('rows').innerHTML=L.slice(0,100).map(r=>{const p=pct(r.ok,r.n),t=new Date(r.t);return`<div class="row"><span>${r.d} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}　${KIND[r.k]}</span><strong>${p}</strong><i><u style="width:${p}%"></u></i><small>答對 ${r.ok} / ${r.n}${r.x.length?`　錯：<span lang="en">${r.x.join(', ')}</span>`:''}</small></div>`}).join('')||'<p class="none">還沒有成績。考完第一次就會記錄在這裡。</p>';
+  $('rows').innerHTML=L.slice(0,100).map(r=>{const p=pct(r.ok,r.n),t=new Date(r.t);return`<div class="row"><span>${r.d} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}　${KIND[r.k]}</span><strong>${p}</strong><i><u style="width:${p}%"></u></i><small>答對 ${r.ok} / ${r.n}${r.k==='gram'?' 格':''}${r.x.length?`　錯：<span lang="en">${r.x.join(', ')}</span>`:''}</small></div>`}).join('')||'<p class="none">還沒有成績。考完第一次就會記錄在這裡。</p>';
   show('log')}
 
 /* ---------- 設定 ---------- */
 function cfg(msg=''){
-  $('srcs').innerHTML=[['mine','我的單字',BANK.filter(b=>b.my).length],['all','全部單字',BANK.length]].map(([k,t,n])=>`<button class="chip" data-s="${k}" aria-pressed="${P.cfg.src===k}">${t}（${n}）</button>`).join('');
+  $('srcs').innerHTML=[['mine','我的單字',BANK.filter(b=>b.my).length],['toeic','多益加強',BANK.filter(b=>b.tc).length],['all','全部單字',BANK.length]].map(([k,t,n])=>`<button class="chip" data-s="${k}" aria-pressed="${P.cfg.src===k}">${t}（${n}）</button>`).join('');
   $('lvs').innerHTML=[1,2,3].map(l=>`<button class="chip" data-l="${l}" aria-pressed="${P.cfg.lv.includes(l)}">${LV[l]}</button>`).join('');
   $('ns').innerHTML=NS.map(n=>`<button class="chip" data-n="${n}" aria-pressed="${P.cfg.n===n}">${n} 題</button>`).join('');
   $('cfgMsg').textContent=msg;$('code').value=JSON.stringify(P);$('inst').hidden=!window.PWA||matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;if($('cfg').hidden)show('cfg')}
